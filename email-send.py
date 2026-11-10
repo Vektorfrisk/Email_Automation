@@ -2,9 +2,22 @@ import smtplib
 from email.message import EmailMessage
 from pandas import read_csv as pd_read_csv
 from string import Template
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 EMAIL_ADDRESS = 'apps-test@ptc.com'
 #Email_Body = open('email-body.html', 'r').read()  # Load the HTML email body from a file
+
+# --- Converting timezones from EST ---
+def EST_to_timezone(date, time, timezone):
+    date_str = str(date + " " + time)
+    naive_dt = datetime.strptime(date_str, "%d-%m-%Y %H:%M")
+
+    EST_time = naive_dt.replace(tzinfo=ZoneInfo("America/New_York"))
+
+    Changed_time = EST_time.astimezone(ZoneInfo(timezone))
+    return Changed_time.strftime("%d-%b-%Y at %I:%M %p")
+
 
 # --- Defining Email function ---
 def send_email(Subject, Address, Recipient, Name, Environment, Date, Time):
@@ -21,8 +34,9 @@ def send_email(Subject, Address, Recipient, Name, Environment, Date, Time):
     html_body = template.safe_substitute(
         client_name = Name,
         environment = Environment,
-        date = Date,
-        time = Time
+        EST_time = Date + " " + Time,
+        UTC_time = EST_to_timezone(Date, Time, "UTC"),
+        IST_time = EST_to_timezone(Date, Time, "Asia/Kolkata")
     )
     msg.add_alternative(html_body, subtype='html')
 
