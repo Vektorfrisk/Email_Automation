@@ -5,8 +5,7 @@ from string import Template
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-EMAIL_ADDRESS = 'apps-test@ptc.com'
-#Email_Body = open('email-body.html', 'r').read()  # Load the HTML email body from a file
+EMAIL_ADDRESS = 'Servigistics-apps-test@ptc.com'
 
 # --- Converting timezones from EST ---
 def EST_to_timezone(date, time, timezone):
@@ -28,8 +27,12 @@ def send_email(Subject, Address, Recipient, Name, Environment, Date, Time):
 
     msg.set_content('This is a plain text email')
 
-    with open('email-body.html', 'r') as html:
-        template = Template(html.read())
+    if Environment == "Prod" or Environment == "PROD" or Environment == "prod":
+        with open('email-body-prod.html', 'r') as html:
+            template = Template(html.read())
+    else:
+        with open('email-body.html', 'r') as html:
+                    template = Template(html.read())
 
     html_body = template.safe_substitute(
         client_name = Name,
