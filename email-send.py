@@ -11,7 +11,7 @@ EMAIL_ADDRESS = 'apps-test@ptc.com'
 # --- Converting timezones from EST ---
 def EST_to_timezone(date, time, timezone):
     date_str = str(date + " " + time)
-    naive_dt = datetime.strptime(date_str, "%d-%b-%Y %H:%M")
+    naive_dt = datetime.strptime(date_str, "%d-%b-%Y %I:%M %p")
 
     EST_time = naive_dt.replace(tzinfo=ZoneInfo("America/New_York"))
 
@@ -34,7 +34,7 @@ def send_email(Subject, Address, Recipient, Name, Environment, Date, Time):
     html_body = template.safe_substitute(
         client_name = Name,
         environment = Environment,
-        EST_time = Date + " " + Time,
+        EST_time = Date + " at " + Time,
         UTC_time = EST_to_timezone(Date, Time, "UTC"),
         IST_time = EST_to_timezone(Date, Time, "Asia/Kolkata")
     )
