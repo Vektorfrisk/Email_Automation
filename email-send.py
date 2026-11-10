@@ -11,7 +11,7 @@ EMAIL_ADDRESS = 'apps-test@ptc.com'
 # --- Converting timezones from EST ---
 def EST_to_timezone(date, time, timezone):
     date_str = str(date + " " + time)
-    naive_dt = datetime.strptime(date_str, "%d-%m-%Y %H:%M")
+    naive_dt = datetime.strptime(date_str, "%d-%b-%Y %H:%M")
 
     EST_time = naive_dt.replace(tzinfo=ZoneInfo("America/New_York"))
 
@@ -56,7 +56,7 @@ df = pd_read_csv(RECIPIENTS_FILE)
 
 for name_cell, env_cell, date_cell, time_cell, email_cell in zip(df['Company'], df['Environment'], df['Date'], df['Time'], df['Email'].dropna()):
     recipients = []
-    SUBJECT = f"[System Maintenance] :: {str(date_cell).strip()} {str(time_cell).strip()} || {str(name_cell).strip()} | Servigistics | {str(env_cell).strip()}"
+    SUBJECT = f"[System Maintenance] :: {str(date_cell).strip()} at {str(time_cell).strip()} EST || {str(name_cell).strip()} | Servigistics | {str(env_cell).strip()}"
     # A cell may hold several addresses separated by ; or ,
     for address in str(email_cell).replace(',', ';').split(';'):
         address = address.strip()
