@@ -1,30 +1,68 @@
 import smtplib
+import mimetypes
+from email.utils import make_msgid
 from email.message import EmailMessage
 from pandas import read_csv as pd_read_csv
 from string import Template
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
-EMAIL_ADDRESS = 'apps-test@ptc.com'
-#Email_Body = open('email-body.html', 'r').read()  # Load the HTML email body from a file
+SENDER_ADDRESS = 'automated-servigistics-notification@ptc.com'
+CC_ADDRESS = ''
+
+# --- Converting timezones from EST ---
+def EST_to_timezone(date, time, timezone):
+    date_str = str(date + " " + time)
+    naive_dt = datetime.strptime(date_str, "%d-%b-%y %I:%M %p")
+
+    EST_time = naive_dt.replace(tzinfo=ZoneInfo("America/New_York"))
+
+    Changed_time = EST_time.astimezone(ZoneInfo(timezone))
+    return Changed_time.strftime("%d-%b-%Y at %I:%M %p")
+
 
 # --- Defining Email function ---
-def send_email(Subject, Address, Recipient, Name, Environment, Date, Time):
+def send_email(Subject, Address, Recipient, cc, Name, Environment, URL, Date, Time, Workflows):
     msg = EmailMessage()
     msg['Subject'] = Subject
     msg['From'] = Address
     msg['To'] = Recipient
+    msg['cc'] = cc
 
-    msg.set_content('This is a plain text email')
+    is_prod = str(Environment).strip().lower() == "prod"
+    html_file = 'email-body-prod.html' if is_prod else 'email-body.html'
+    text_file = 'email-body.txt'
 
-    with open('email-body.html', 'r') as html:
-        template = Template(html.read())
-
-    html_body = template.safe_substitute(
+    replace_values = dict(
         client_name = Name,
         environment = Environment,
-        date = Date,
-        time = Time
+        client_URL = URL,
+        EST_time = Date + " at " + Time,
+        UTC_time = EST_to_timezone(Date, Time, "UTC"),
+        IST_time = EST_to_timezone(Date, Time, "Asia/Kolkata"),
+        impacted_workflows = Workflows,
     )
+
+    with open(text_file, 'r', encoding='utf-8') as file:
+        text_body = Template(file.read()).safe_substitute(**replace_values)
+    with open(html_file, 'r', encoding='utf-8') as file:
+        html_body = Template(file.read()).safe_substitute(**replace_values)
+
+    msg.set_content(text_body)                     
     msg.add_alternative(html_body, subtype='html')
+
+    IMAGE_FILE = 'ptc_cs.png'   # path to your image
+
+    ctype, _ = mimetypes.guess_type(IMAGE_FILE)
+    maintype, subtype = (ctype or 'image/png').split('/')
+
+    with open(IMAGE_FILE, 'rb') as img:
+        msg.get_payload()[1].add_related(
+            img.read(),
+            maintype=maintype,
+            subtype=subtype,
+            cid='<ptc_logo>'
+        )
 
     #with smtplib.SMTP('ptcpo', 25) as smtp:
         #smtp.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
@@ -40,9 +78,9 @@ df = pd_read_csv(RECIPIENTS_FILE)
 
 
 
-for name_cell, env_cell, date_cell, time_cell, email_cell in zip(df['Company'], df['Environment'], df['Date'], df['Time'], df['Email'].dropna()):
+for name_cell, env_cell, url_cell, date_cell, time_cell, workflow_cell, email_cell in zip(df['Company'], df['Environment'], df['URL'], df['Date'], df['Time'], df['Workflows'], df['Email'].dropna()):
     recipients = []
-    SUBJECT = f"[System Maintenance] :: {str(date_cell).strip()} {str(time_cell).strip()} || {str(name_cell).strip()} | Servigistics | {str(env_cell).strip()}"
+    SUBJECT = f"[System Maintenance] :: {str(date_cell).strip()} at {str(time_cell).strip()} EST || {str(name_cell).strip()} | Servigistics | {str(env_cell).strip()}"
     # A cell may hold several addresses separated by ; or ,
     for address in str(email_cell).replace(',', ';').split(';'):
         address = address.strip()
@@ -53,7 +91,7 @@ for name_cell, env_cell, date_cell, time_cell, email_cell in zip(df['Company'], 
         raise SystemExit(f'No email addresses found in {RECIPIENTS_FILE}')
 
     EMAIL_RECIPIENT = ', '.join(recipients)
-    send_email(SUBJECT, EMAIL_ADDRESS, EMAIL_RECIPIENT, name_cell, env_cell, date_cell, time_cell)      #send email per cell (1 cell should be all emailID of 1 customer)
+    send_email(SUBJECT, SENDER_ADDRESS, EMAIL_RECIPIENT, CC_ADDRESS, name_cell, env_cell, url_cell, date_cell, time_cell, workflow_cell)      #send email per cell (1 cell should be all emailID of 1 customer)
  
 
     print(f'Sending to: {EMAIL_RECIPIENT}')
