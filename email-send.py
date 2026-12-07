@@ -1,11 +1,13 @@
 import smtplib
+import mimetypes
+from email.utils import make_msgid
 from email.message import EmailMessage
 from pandas import read_csv as pd_read_csv
 from string import Template
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-SENDER_ADDRESS = 'Servigistics-apps-test@ptc.com'
+SENDER_ADDRESS = 'automated-emailer@ptc.com'
 CC_ADDRESS = 'spatekar@ptc.com'
 
 # --- Converting timezones from EST ---
@@ -47,6 +49,19 @@ def send_email(Subject, Address, Recipient, cc, Name, Environment, URL, Date, Ti
 
     msg.set_content(text_body)                     
     msg.add_alternative(html_body, subtype='html')
+
+    IMAGE_FILE = 'ptc_cs.png'   # path to your image
+
+    ctype, _ = mimetypes.guess_type(IMAGE_FILE)
+    maintype, subtype = (ctype or 'image/png').split('/')
+
+    with open(IMAGE_FILE, 'rb') as img:
+        msg.get_payload()[1].add_related(
+            img.read(),
+            maintype=maintype,
+            subtype=subtype,
+            cid='<ptc_logo>'
+        )
 
     #with smtplib.SMTP('ptcpo', 25) as smtp:
         #smtp.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
