@@ -7,8 +7,8 @@ from string import Template
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-SENDER_ADDRESS = 'automated-emailer@ptc.com'
-CC_ADDRESS = 'spatekar@ptc.com'
+SENDER_ADDRESS = 'automated-servigistics-notification@ptc.com'
+CC_ADDRESS = ''
 
 # --- Converting timezones from EST ---
 def EST_to_timezone(date, time, timezone):
