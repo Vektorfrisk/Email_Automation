@@ -13,7 +13,7 @@ CC_ADDRESS = 'spatekar@ptc.com'
 # --- Converting timezones from EST ---
 def EST_to_timezone(date, time, timezone):
     date_str = str(date + " " + time)
-    naive_dt = datetime.strptime(date_str, "%d-%b-%Y %I:%M %p")
+    naive_dt = datetime.strptime(date_str, "%d-%b-%y %I:%M %p")
 
     EST_time = naive_dt.replace(tzinfo=ZoneInfo("America/New_York"))
 
@@ -22,7 +22,7 @@ def EST_to_timezone(date, time, timezone):
 
 
 # --- Defining Email function ---
-def send_email(Subject, Address, Recipient, cc, Name, Environment, URL, Date, Time):
+def send_email(Subject, Address, Recipient, cc, Name, Environment, URL, Date, Time, Workflows):
     msg = EmailMessage()
     msg['Subject'] = Subject
     msg['From'] = Address
@@ -40,6 +40,7 @@ def send_email(Subject, Address, Recipient, cc, Name, Environment, URL, Date, Ti
         EST_time = Date + " at " + Time,
         UTC_time = EST_to_timezone(Date, Time, "UTC"),
         IST_time = EST_to_timezone(Date, Time, "Asia/Kolkata"),
+        impacted_workflows = Workflows,
     )
 
     with open(text_file, 'r', encoding='utf-8') as file:
@@ -77,7 +78,7 @@ df = pd_read_csv(RECIPIENTS_FILE)
 
 
 
-for name_cell, env_cell, url_cell, date_cell, time_cell, email_cell in zip(df['Company'], df['Environment'], df['URL'], df['Date'], df['Time'], df['Email'].dropna()):
+for name_cell, env_cell, url_cell, date_cell, time_cell, workflow_cell, email_cell in zip(df['Company'], df['Environment'], df['URL'], df['Date'], df['Time'], df['Workflows'], df['Email'].dropna()):
     recipients = []
     SUBJECT = f"[System Maintenance] :: {str(date_cell).strip()} at {str(time_cell).strip()} EST || {str(name_cell).strip()} | Servigistics | {str(env_cell).strip()}"
     # A cell may hold several addresses separated by ; or ,
@@ -90,7 +91,7 @@ for name_cell, env_cell, url_cell, date_cell, time_cell, email_cell in zip(df['C
         raise SystemExit(f'No email addresses found in {RECIPIENTS_FILE}')
 
     EMAIL_RECIPIENT = ', '.join(recipients)
-    send_email(SUBJECT, SENDER_ADDRESS, EMAIL_RECIPIENT, CC_ADDRESS, name_cell, env_cell, url_cell, date_cell, time_cell)      #send email per cell (1 cell should be all emailID of 1 customer)
+    send_email(SUBJECT, SENDER_ADDRESS, EMAIL_RECIPIENT, CC_ADDRESS, name_cell, env_cell, url_cell, date_cell, time_cell, workflow_cell)      #send email per cell (1 cell should be all emailID of 1 customer)
  
 
     print(f'Sending to: {EMAIL_RECIPIENT}')
