@@ -5,7 +5,8 @@ from string import Template
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-EMAIL_ADDRESS = 'Servigistics-apps-test@ptc.com'
+SENDER_ADDRESS = 'Servigistics-apps-test@ptc.com'
+CC_ADDRESS = 'spatekar@ptc.com'
 
 # --- Converting timezones from EST ---
 def EST_to_timezone(date, time, timezone):
@@ -19,28 +20,32 @@ def EST_to_timezone(date, time, timezone):
 
 
 # --- Defining Email function ---
-def send_email(Subject, Address, Recipient, Name, Environment, Date, Time):
+def send_email(Subject, Address, Recipient, cc, Name, Environment, URL, Date, Time):
     msg = EmailMessage()
     msg['Subject'] = Subject
     msg['From'] = Address
     msg['To'] = Recipient
+    msg['cc'] = cc
 
-    msg.set_content('This is a plain text email')
+    is_prod = str(Environment).strip().lower() == "prod"
+    html_file = 'email-body-prod.html' if is_prod else 'email-body.html'
+    text_file = 'email-body.txt'
 
-    if Environment == "Prod" or Environment == "PROD" or Environment == "prod":
-        with open('email-body-prod.html', 'r') as html:
-            template = Template(html.read())
-    else:
-        with open('email-body.html', 'r') as html:
-                    template = Template(html.read())
-
-    html_body = template.safe_substitute(
+    replace_values = dict(
         client_name = Name,
         environment = Environment,
+        client_URL = URL,
         EST_time = Date + " at " + Time,
         UTC_time = EST_to_timezone(Date, Time, "UTC"),
-        IST_time = EST_to_timezone(Date, Time, "Asia/Kolkata")
+        IST_time = EST_to_timezone(Date, Time, "Asia/Kolkata"),
     )
+
+    with open(text_file, 'r', encoding='utf-8') as file:
+        text_body = Template(file.read()).safe_substitute(**replace_values)
+    with open(html_file, 'r', encoding='utf-8') as file:
+        html_body = Template(file.read()).safe_substitute(**replace_values)
+
+    msg.set_content(text_body)                     
     msg.add_alternative(html_body, subtype='html')
 
     #with smtplib.SMTP('ptcpo', 25) as smtp:
@@ -57,7 +62,7 @@ df = pd_read_csv(RECIPIENTS_FILE)
 
 
 
-for name_cell, env_cell, date_cell, time_cell, email_cell in zip(df['Company'], df['Environment'], df['Date'], df['Time'], df['Email'].dropna()):
+for name_cell, env_cell, url_cell, date_cell, time_cell, email_cell in zip(df['Company'], df['Environment'], df['URL'], df['Date'], df['Time'], df['Email'].dropna()):
     recipients = []
     SUBJECT = f"[System Maintenance] :: {str(date_cell).strip()} at {str(time_cell).strip()} EST || {str(name_cell).strip()} | Servigistics | {str(env_cell).strip()}"
     # A cell may hold several addresses separated by ; or ,
@@ -70,7 +75,7 @@ for name_cell, env_cell, date_cell, time_cell, email_cell in zip(df['Company'], 
         raise SystemExit(f'No email addresses found in {RECIPIENTS_FILE}')
 
     EMAIL_RECIPIENT = ', '.join(recipients)
-    send_email(SUBJECT, EMAIL_ADDRESS, EMAIL_RECIPIENT, name_cell, env_cell, date_cell, time_cell)      #send email per cell (1 cell should be all emailID of 1 customer)
+    send_email(SUBJECT, SENDER_ADDRESS, EMAIL_RECIPIENT, CC_ADDRESS, name_cell, env_cell, url_cell, date_cell, time_cell)      #send email per cell (1 cell should be all emailID of 1 customer)
  
 
     print(f'Sending to: {EMAIL_RECIPIENT}')

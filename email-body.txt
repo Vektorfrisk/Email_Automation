@@ -1,0 +1,44 @@
+* This is a plain-text email. Please enable HTML emails to view in the intended format *
+* This is an automated email. If you wish to reply to this email, please make sure to include CS-Apps-SLM@ptc.com in the email *
+
+Upcoming Planned Outage
+Activity:   Operating System Patching
+Impact:     Temporary Outage        
+        
+Dear $client_name team,
+        
+PTC will be performing system maintenance on your $environment system as mentioned below. Please make sure to note the schedule and notify your user base as required.
+The purpose of this outage is to apply routine security patches to the systems to maintain compliance with our security standards.
+
+        
+Schedule:
+        
+EST
+$EST_time
+
+UTC
+$UTC_time
+
+IST
+$IST_time
+         
+
+Expected downtime for this activity is up to 10 hours.
+
+        
+Impacted URL:
+
+        $client_URL
+
+
+Application should not be used during this outage.
+
+If you have any questions, please use the below contact methods:
+        Before the maintenance: Please email to PTC Cloud Application Team (CS-Apps-SLM@ptc.com) 
+        After the maintenance: Please open a ticket at PTC Support                
+
+For further information regarding the Routine Operating System Patches Maintenance, please refer to the following documentation at the PTC support site: Cloud Engagement Guide
+
+Regards,
+
+PTC Cloud Applications Team

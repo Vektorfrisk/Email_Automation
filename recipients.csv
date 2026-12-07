@@ -1,3 +1,3 @@
-﻿Company,Environment,Date,Time,Email
-PTC,Test,30-Nov-2026,01:00 AM,spatekar@ptc.com;
-PTC,Prod,1-Dec-2026,01:00 AM,spatekar@ptc.com;
+﻿Company,Environment,URL,Date,Time,Email
+PTC,Test,https://ptc.com,30-Nov-2026,01:00 AM,spatekar@ptc.com;
+PTC,Prod,https://ptc.com,1-Dec-2026,01:00 AM,spatekar@ptc.com;
