@@ -1,14 +1,33 @@
 import smtplib
 import mimetypes
+import logging
 from email.utils import make_msgid
 from email.message import EmailMessage
 from pandas import read_csv as pd_read_csv
 from string import Template
 from datetime import datetime
 from zoneinfo import ZoneInfo
+from pathlib import Path
 
 SENDER_ADDRESS = 'automated-servigistics-notification@ptc.com'
 CC_ADDRESS = ''
+
+# --------- Logging configuration ------------
+LOG_DIR = Path(__file__).resolve().parent / 'logs'
+LOG_DIR.mkdir(exist_ok=True)
+LOG_FILE = LOG_DIR / f"smtp-{datetime.now().strftime('%Y%m%d-%H%M%S')}.log"
+
+logging.basicConfig(
+    filename=LOG_FILE,
+    level=logging.DEBUG,
+    format='%(asctime)s %(levelname)s %(message)s',
+    encoding='utf-8',
+)
+log = logging.getLogger('smtp')
+
+class LoggingSMTP(smtplib.SMTP):
+    def _print_debug(self, *args):
+        log.debug(' '.join(str(a) for a in args))
 
 # --- Converting timezones from EST ---
 def EST_to_timezone(date, time, timezone):
@@ -51,7 +70,7 @@ def send_email(Subject, Address, Recipient, cc, Name, Environment, URL, Date, Ti
     msg.set_content(text_body)                     
     msg.add_alternative(html_body, subtype='html')
 
-    IMAGE_FILE = 'ptc_cs.png'   # path to your image
+    IMAGE_FILE = 'ptc_cs.png' 
 
     ctype, _ = mimetypes.guess_type(IMAGE_FILE)
     maintype, subtype = (ctype or 'image/png').split('/')
@@ -64,21 +83,31 @@ def send_email(Subject, Address, Recipient, cc, Name, Environment, URL, Date, Ti
             cid='<ptc_logo>'
         )
 
-    #with smtplib.SMTP('ptcpo', 25) as smtp:
-        #smtp.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
-    #    smtp.send_message(msg)
-
-    with smtplib.SMTP('localhost', 1025) as smtp:
-        smtp.send_message(msg)
+    try:
+        with LoggingSMTP('localhost', 1025) as smtp:
+            smtp.set_debuglevel(1)
+            refused = smtp.send_message(msg)
+            if refused:
+                log.warning(f'{Name}: partially refused {refused}')
+            elif smtp.debuglevel:    
+                log.debug(f'{Name}: accepted for {Recipient}')
+            else:
+                log.info(f'{Name}: accepted for {Recipient}')               
+    except smtplib.SMTPRecipientsRefused as e:
+        log.error(f'{Name}: all recipients refused {e.recipients}')
+    except smtplib.SMTPException as e:
+        log.error(f'{Name}: SMTP error {e}')
+    except OSError as e:
+        log.error(f'{Name}: connection failed {e}')
 
 # --- Load recipients from CSV ---
 RECIPIENTS_FILE = 'recipients.csv'
  
-df = pd_read_csv(RECIPIENTS_FILE)
+df = pd_read_csv(RECIPIENTS_FILE).dropna(subset=['Email'])
 
 
 
-for name_cell, env_cell, url_cell, date_cell, time_cell, workflow_cell, email_cell in zip(df['Company'], df['Environment'], df['URL'], df['Date'], df['Time'], df['Workflows'], df['Email'].dropna()):
+for name_cell, env_cell, url_cell, date_cell, time_cell, workflow_cell, email_cell in zip(df['Company'], df['Environment'], df['URL'], df['Date'], df['Time'], df['Workflows'], df['Email']):
     recipients = []
     SUBJECT = f"[System Maintenance] :: {str(date_cell).strip()} at {str(time_cell).strip()} EST || {str(name_cell).strip()} | Servigistics | {str(env_cell).strip()}"
     # A cell may hold several addresses separated by ; or ,
@@ -95,4 +124,4 @@ for name_cell, env_cell, url_cell, date_cell, time_cell, workflow_cell, email_ce
  
 
     print(f'Sending to: {EMAIL_RECIPIENT}')
-
+print("Check logs for details")

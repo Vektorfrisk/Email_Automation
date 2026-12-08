@@ -1,3 +1,3 @@
 ﻿Company,Environment,URL,Date,Time,Email,Workflows
-PTC,Test,https://ptc.com,30-Nov-26,1:00 AM,spatekar@ptc.com;,"tf_daily, Upload_daily"
-PTC,Prod,https://ptc.com,01-Dec-26,1:00 AM,spatekar@ptc.com;,tf_weekly
+PTC,Test,https://ptc.com,30-Nov-26,1:00 AM,spatekar@ptc.com;jsaifi@ptc.com;kthakur@ptc.com,"tf_daily, Upload_daily"
+PTC,Prod,https://ptc.com,01-Dec-26,1:00 AM,spatekar@ptc.com;jsaifi@ptc.com,tf_weekly
