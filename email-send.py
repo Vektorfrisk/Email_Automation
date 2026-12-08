@@ -11,6 +11,7 @@ from pathlib import Path
 
 SENDER_ADDRESS = 'automated-servigistics-notification@ptc.com'
 CC_ADDRESS = ''
+SMTP_DEBUG_LOG = True
 
 # --------- Logging configuration ------------
 LOG_DIR = Path(__file__).resolve().parent / 'logs'
@@ -85,7 +86,8 @@ def send_email(Subject, Address, Recipient, cc, Name, Environment, URL, Date, Ti
 
     try:
         with LoggingSMTP('localhost', 1025) as smtp:
-            smtp.set_debuglevel(1)
+            if SMTP_DEBUG_LOG:
+                smtp.set_debuglevel(1)
             refused = smtp.send_message(msg)
             if refused:
                 log.warning(f'{Name}: partially refused {refused}')
